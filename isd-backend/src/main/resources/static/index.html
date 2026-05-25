@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catalogo Prodotti — ISD</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav id="navbar">
+    <div class="nav-left">
+      <span class="nav-logo">🛒 Catalogo ISD</span>
+    </div>
+    <div class="nav-center" id="nav-search" style="display:none">
+      <input type="text" id="search-input" placeholder="Cerca prodotti..." oninput="onSearch(this.value)">
+    </div>
+    <div class="nav-right">
+      <span id="nav-user" style="display:none"></span>
+      <button id="nav-stats" class="btn btn-ghost" style="display:none" onclick="showStats()">📊 Statistiche</button>
+      <button id="nav-logout" class="btn btn-ghost" style="display:none" onclick="logout()">Esci</button>
+    </div>
+  </nav>
+
+  <!-- Schermata di login/registrazione -->
+  <div id="auth-view" class="view">
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button id="tab-login" class="tab active" onclick="switchTab('login')">Accedi</button>
+        <button id="tab-register" class="tab" onclick="switchTab('register')">Registrati</button>
+      </div>
+
+      <form id="login-form" onsubmit="doLogin(event)">
+        <h2>Accedi</h2>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="login-username" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="login-password" required autocomplete="current-password">
+        </div>
+        <div id="login-error" class="error-msg" style="display:none"></div>
+        <button type="submit" class="btn btn-primary w-full">Accedi</button>
+        <p class="hint">Non hai un account? <a href="#" onclick="switchTab('register')">Registrati</a></p>
+      </form>
+
+      <form id="register-form" onsubmit="doRegister(event)" style="display:none">
+        <h2>Registrati</h2>
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="reg-username" required>
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="reg-password" required>
+        </div>
+        <div class="field">
+          <label>Ruolo</label>
+          <select id="reg-role">
+            <option value="USER">USER — solo lettura</option>
+            <option value="REVIEWER" selected>REVIEWER — può recensire</option>
+            <option value="ADMIN">ADMIN — gestione completa</option>
+          </select>
+        </div>
+        <div id="reg-error" class="error-msg" style="display:none"></div>
+        <div id="reg-success" class="success-msg" style="display:none"></div>
+        <button type="submit" class="btn btn-primary w-full">Crea account</button>
+        <p class="hint">Hai già un account? <a href="#" onclick="switchTab('login')">Accedi</a></p>
+      </form>
+    </div>
+  </div>
+
+  <!-- Schermata catalogo -->
+  <div id="catalog-view" class="view" style="display:none">
+    <div class="catalog-layout">
+
+      <aside class="sidebar">
+        <h3>Categorie</h3>
+        <ul id="category-list"></ul>
+      </aside>
+
+      <main class="catalog-main">
+        <div class="filter-bar">
+          <button class="btn btn-filter active" id="filter-all" onclick="setFilter('all')">Tutti</button>
+          <button class="btn btn-filter" id="filter-top" onclick="setFilter('top')">⭐ Top rated</button>
+          <button class="btn btn-filter" id="filter-price" onclick="setFilter('price')">💰 Miglior prezzo</button>
+          <button class="btn btn-filter" id="filter-ai" onclick="toggleAiSearch()">🤖 AI Search</button>
+          <button class="btn btn-filter" id="filter-range" onclick="setFilter('range')">🏷️ Fasce prezzo</button>
+        </div>
+
+        <div id="ai-search-bar" style="display:none">
+          <div class="ai-search-inner">
+            <div class="ai-search-label">🤖 Descrivi il prodotto che cerchi</div>
+            <div class="ai-search-row">
+              <textarea id="ai-query" rows="2"
+                placeholder="es: laptop leggero per università sotto 500 sterline..."></textarea>
+              <div class="ai-search-actions">
+                <button class="btn btn-primary" onclick="doAiSearch()">Cerca</button>
+                <button class="btn btn-ghost" style="color:var(--text);border-color:var(--border)"
+                  onclick="closeAiSearch()">Chiudi</button>
+              </div>
+            </div>
+            <div id="ai-result"></div>
+          </div>
+        </div>
+
+        <div id="catalog-title" class="catalog-title">Tutti i prodotti</div>
+        <div id="product-grid" class="product-grid"></div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Schermata dettaglio prodotto -->
+  <div id="product-view" class="view" style="display:none">
+    <div class="product-detail-layout">
+      <button class="btn btn-ghost back-btn" onclick="showCatalog()">← Torna al catalogo</button>
+
+      <div class="product-detail-card">
+        <div id="product-info"></div>
+      </div>
+
+      <div class="reviews-section">
+        <h3>Recensioni</h3>
+        <div id="reviews-list"></div>
+
+        <div id="add-review-section" style="display:none">
+          <h4>Aggiungi la tua recensione</h4>
+          <form onsubmit="doAddReview(event)" id="review-form">
+            <div class="field">
+              <label>Valutazione</label>
+              <div class="star-picker" id="star-picker">
+                <span class="star" data-val="1" onclick="setStar(1)">★</span>
+                <span class="star" data-val="2" onclick="setStar(2)">★</span>
+                <span class="star" data-val="3" onclick="setStar(3)">★</span>
+                <span class="star" data-val="4" onclick="setStar(4)">★</span>
+                <span class="star" data-val="5" onclick="setStar(5)">★</span>
+              </div>
+              <input type="hidden" id="review-rating" value="0">
+            </div>
+            <div class="field">
+              <label>Recensione</label>
+              <textarea id="review-content" rows="3" placeholder="Scrivi la tua recensione..." required></textarea>
+            </div>
+            <div id="review-error" class="error-msg" style="display:none"></div>
+            <div id="review-success" class="success-msg" style="display:none"></div>
+            <button type="submit" class="btn btn-primary">Pubblica recensione</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="similar-section">
+        <h3>Prodotti simili</h3>
+        <div id="similar-grid" class="product-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Schermata statistiche (solo ADMIN) -->
+  <div id="stats-view" class="view" style="display:none">
+    <div class="stats-layout">
+      <button class="btn btn-ghost back-btn" style="color:var(--text);border-color:var(--border)" onclick="showCatalog()">← Torna al catalogo</button>
+      <div class="stats-title">📊 Statistiche catalogo</div>
+      <div class="charts-grid" id="charts-grid">
+        <div class="chart-card"><h4>Prodotti per categoria (top 10)</h4><canvas id="chart-category"></canvas></div>
+        <div class="chart-card"><h4>Distribuzione rating</h4><canvas id="chart-rating"></canvas></div>
+        <div class="chart-card"><h4>Fasce di prezzo</h4><canvas id="chart-price"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="app.js?v=3"></script>
+</body>
+</html>
